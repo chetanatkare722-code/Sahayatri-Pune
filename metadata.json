@@ -1,0 +1,6 @@
+{
+  "name": "Sahayatri Pune",
+  "description": "Multimodal Marathi, Hindi, and English Pune Metro & Last-Mile Co-Pilot for Purple, Aqua, and Pink Line 3 commuters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

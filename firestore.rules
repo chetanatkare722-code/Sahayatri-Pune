@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['MARATHI', 'HINDI', 'ENGLISH'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 80 &&
+             isValidLanguage(data.preferredLanguage) &&
+             (!('homeStation' in data) || (data.homeStation is string && data.homeStation.size() <= 80)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSavedTrip(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.origin is string &&
+             data.origin.size() >= 1 &&
+             data.origin.size() <= 100 &&
+             data.destination is string &&
+             data.destination.size() >= 1 &&
+             data.destination.size() <= 100 &&
+             data.lineSummary is string &&
+             data.lineSummary.size() >= 1 &&
+             data.lineSummary.size() <= 120 &&
+             data.estimatedFareInr is int &&
+             data.estimatedFareInr >= 0 &&
+             data.estimatedFareInr <= 5000 &&
+             data.estimatedMinutes is int &&
+             data.estimatedMinutes >= 1 &&
+             data.estimatedMinutes <= 600 &&
+             isValidLanguage(data.languageCode) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'preferredLanguage', 'homeStation', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'homeStation', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /savedTrips/{tripId} {
+        allow get: if isOwner(userId) && isValidId(tripId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(tripId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'origin', 'destination', 'lineSummary', 'estimatedFareInr', 'estimatedMinutes', 'languageCode', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'origin', 'destination', 'lineSummary', 'estimatedFareInr', 'estimatedMinutes', 'languageCode', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidSavedTrip(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(tripId) &&
+                         isValidSavedTrip(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['origin', 'destination', 'lineSummary', 'estimatedFareInr', 'estimatedMinutes', 'languageCode', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(tripId);
+      }
+    }
+  }
+}

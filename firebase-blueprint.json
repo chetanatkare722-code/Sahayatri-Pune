@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Commuter preferences and home station for a signed-in Sahayatri Pune user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this profile."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Commuter display name."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["MARATHI", "HINDI", "ENGLISH"],
+          "description": "Preferred UI, Gemini AI, and TTS language."
+        },
+        "homeStation": {
+          "type": "string",
+          "description": "Optional preferred boarding station."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "SavedTrip": {
+      "title": "SavedTrip",
+      "description": "A saved Pune Metro & last-mile commute route.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this saved trip."
+        },
+        "origin": {
+          "type": "string",
+          "description": "Origin station or locality."
+        },
+        "destination": {
+          "type": "string",
+          "description": "Destination station or IT hub."
+        },
+        "lineSummary": {
+          "type": "string",
+          "description": "Summary of metro lines and feeder transfer."
+        },
+        "estimatedFareInr": {
+          "type": "integer",
+          "description": "Estimated total fare in INR."
+        },
+        "estimatedMinutes": {
+          "type": "integer",
+          "description": "Estimated travel time in minutes."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["MARATHI", "HINDI", "ENGLISH"],
+          "description": "Language of the saved guidance."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional exit gate or interchange notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when saved (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "origin",
+        "destination",
+        "lineSummary",
+        "estimatedFareInr",
+        "estimatedMinutes",
+        "languageCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user commuter profile document."
+    },
+    "/users/{userId}/savedTrips/{tripId}": {
+      "schema": { "$ref": "#/entities/SavedTrip" },
+      "description": "User-scoped saved metro commute routes."
+    }
+  }
+}
